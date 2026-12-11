@@ -1,0 +1,19 @@
+{
+  "camera": "cell-a",
+  "revision": "r1",
+  "width": 6,
+  "bands": [
+    {
+      "band": "field",
+      "start": 0,
+      "stop": 4,
+      "min_rows": 3
+    },
+    {
+      "band": "detail",
+      "start": 4,
+      "stop": 6,
+      "min_rows": 3
+    }
+  ]
+}

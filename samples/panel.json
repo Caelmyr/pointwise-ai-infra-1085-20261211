@@ -1,0 +1,13 @@
+{
+  "exposure": "panel-a",
+  "certificate": "proof-a",
+  "mode": "native",
+  "charges": [
+    5,
+    5,
+    4,
+    4,
+    9,
+    2
+  ]
+}

@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:22291:22291"
+    volumes:
+      - cabinet:/data
+volumes:
+  cabinet:

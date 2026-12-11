@@ -1,0 +1,93 @@
+{
+  "run": "shift-a",
+  "lines": [
+    {
+      "source": "field-0",
+      "frame": "dark-0",
+      "line": 0,
+      "band": "field",
+      "samples": [
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "source": "detail-0",
+      "frame": "dark-0",
+      "line": 0,
+      "band": "detail",
+      "samples": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "field-1",
+      "frame": "dark-1",
+      "line": 1,
+      "band": "field",
+      "samples": [
+        2,
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "source": "detail-1",
+      "frame": "dark-1",
+      "line": 1,
+      "band": "detail",
+      "samples": [
+        2,
+        1
+      ]
+    },
+    {
+      "source": "field-2",
+      "frame": "dark-2",
+      "line": 2,
+      "band": "field",
+      "samples": [
+        2,
+        3,
+        2,
+        3
+      ]
+    },
+    {
+      "source": "detail-2",
+      "frame": "dark-2",
+      "line": 2,
+      "band": "detail",
+      "samples": [
+        2,
+        3
+      ]
+    },
+    {
+      "source": "field-3",
+      "frame": "dark-3",
+      "line": 3,
+      "band": "field",
+      "samples": [
+        4,
+        3,
+        4,
+        3
+      ]
+    },
+    {
+      "source": "detail-3",
+      "frame": "dark-3",
+      "line": 3,
+      "band": "detail",
+      "samples": [
+        4,
+        3
+      ]
+    }
+  ]
+}
