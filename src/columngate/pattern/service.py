@@ -5,18 +5,26 @@ from columngate.darkroom import service as darkroom
 from columngate.values import Rejection, exact_replay, seal, select
 
 from .contracts import certificate_ref, compare_input, publish_input, qualify_input, survey_input
-from .observations import distribution, resolve
+from .observations import distribution, resolve, stripe_tendency
 
 
 def grade_band(config, lines):
     ranges = distribution(lines, config['quiet_span'])
-    if len(ranges) < config['min_rows']:
+    stripe = stripe_tendency(lines)
+    intensity = stripe['intensity_bps']
+    if len(ranges) < config['min_rows'] or intensity is None:
+        # Insufficient independent evidence, or no decidable within-row change.
         condition = 'unknown'
+    elif intensity >= config['stripe_bps']:
+        condition = 'stripe'
     elif all(row['inside'] for row in ranges):
         condition = 'clean'
     else:
         condition = 'noisy'
-    return {'grade': condition, 'ranges': ranges}
+    return {'grade': condition, 'ranges': ranges,
+            'stripe_intensity_bps': intensity,
+            'stripe_orientation': stripe['orientation'],
+            'stripe_required_bps': config['stripe_bps']}
 
 
 def prepare(book, key):

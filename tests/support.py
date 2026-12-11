@@ -16,9 +16,16 @@ def camera(revision='r1', identifier='view-A'):
 
 def lines(count=3, band='field', frame='shutter', first=0):
     width=4 if band=='field' else 2
-    return [{'source':f'{frame}-{band}-{index}', 'frame':frame, 'line':index, 'band':band,
-             'samples':[index+(column%2) for column in range(width)]}
-            for index in range(first,first+count)]
+    base=[0,1,3,2] if band=='field' else [0,0]
+    rows=[]
+    for index in range(first,first+count):
+        # varying, non-parity-aligned detail; alternate orientation on the
+        # narrow band so neither absolute parity dominates the band
+        flip=(index%2) if band=='detail' else 0
+        samples=[index+base[column]+(flip if column==0 else -flip) for column in range(width)]
+        rows.append({'source':f'{frame}-{band}-{index}', 'frame':frame, 'line':index,
+                     'band':band, 'samples':samples})
+    return rows
 
 
 class BenchTest(TestCase):

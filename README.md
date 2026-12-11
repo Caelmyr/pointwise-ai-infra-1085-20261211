@@ -9,6 +9,19 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m columngate fuzz --trials 30 
 
 需要 Python 3.11 与标准库。`demo` 用独立台账走完闭光采样、签证、实拍、窄边交验。`bench` 测量同一具名闭光批的巡检吞吐、P95 和内存峰值。`fuzz` 将实采报告拆批、换序与重送，比较封存和签证结果。
 
+## 固定列纹诊断与自动读出档
+
+证书的每带结果给出 `stripe_intensity_bps`（去掉每行零点后的条带解释度，满分 10000）、`stripe_orientation`（`even`/`odd`）与 `stripe_required_bps`。同向固定列纹达到 `stripe_bps` 即标为 `stripe`。宽面接台只能用合读档进入已确证条纹带，窄边仍需原尺度两枚单列。
+
+`capture` 可省略 `mode`，改为提供窗口：
+
+```sh
+python3 -m columngate op capture '{"exposure":"ticket-1","certificate":"proof-a","charges":[1,7,1,7,7,-1],"kind":"wide","start":0,"stop":4}'
+python3 -m columngate op capture-review '{"exposure":"ticket-2","certificate":"proof-a","kind":"edge","start":4,"stop":6}'
+```
+
+应用在消费曝光前选出唯一读出档并锁定；`readout` 的 `selection` 字段保留理由与覆盖带。
+
 ## 使用真实台账
 
 ```sh

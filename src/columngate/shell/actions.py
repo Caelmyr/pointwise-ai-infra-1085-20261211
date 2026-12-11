@@ -20,7 +20,7 @@ INSPECTIONS = {
     'revision-certificates': pattern.revision_certificates,
     'certificate-audit': pattern.audit_certificate,
     'band-report': pattern.band_result, 'readout': readhead.show, 'readouts': readhead.inventory,
-    'readout-capacity': readhead.readout_capacity,
+    'readout-capacity': readhead.readout_capacity, 'capture-review': readhead.review,
     'electrical-report': readhead.electrical_report,
     'readout-segment': readhead.readout_segment, 'material-readouts': readhead.by_material,
     'verify-readout': readhead.verify, 'evaluate': footprint.evaluate, 'window-map': footprint.breakdown,

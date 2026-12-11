@@ -11,7 +11,8 @@ def issue(request, receiver, review):
         **request,
         'receiver_digest': receiver['digest'],
         **select(receiver, ('kind', 'threshold', 'bench')),
-        **select(review, ('readout_mode', 'source_digest', 'certificate', 'certificate_digest', 'cells')),
+        **select(review, ('readout_mode', 'source_digest', 'certificate', 'certificate_digest',
+                          'cells', 'signal_check', 'band_clearance')),
     }
     receipt['digest'] = seal(receipt)
     return receipt

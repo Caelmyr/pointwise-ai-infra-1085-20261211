@@ -1,18 +1,56 @@
 """Commit one physical readout for an exposure and preserve its provenance."""
 
 from columngate.catalog import service as catalog
+from columngate.footprint.mode import decide, require
 from columngate.pattern import service as pattern
-from columngate.values import Rejection, exact_replay, identifier, integer, object_fields, seal, select
+from columngate.values import (Rejection, exact_replay, identifier, integer, object_fields,
+                                seal, select)
 
-from .contracts import frame_input, inventory_input, read_ref
+from .contracts import STEPS, auto_input, frame_input, inventory_input, read_ref, review_input
 from .sensor import check_topology, integrate, trace
 
 
 HEADER = ('exposure', 'certificate', 'mode', 'material')
 
 
+def selection_view(selection):
+    return select(selection, ('mode', 'reason', 'bands'))
+
+
+def review(book, data):
+    """Show the one mode an automatic request would lock, without consuming it."""
+    request = review_input(data)
+    proof = pattern.load(book, request['certificate'])
+    card = catalog.for_certificate(book, proof)
+    selection = decide(card, proof, request['kind'], request['start'], request['stop'])
+    return {
+        'exposure': request['exposure'], 'certificate': request['certificate'],
+        'kind': request['kind'], 'start': request['start'], 'stop': request['stop'],
+        'bands': selection['bands'], 'selected_mode': selection['mode'],
+        'reason': selection['reason'],
+        'state': 'available' if selection['mode'] is not None else 'refused',
+        'may_capture': selection['mode'] is not None,
+    }
+
+
+def find_request(book, request_digest):
+    for exposure in book['exposures'].values():
+        if exposure.get('request_digest') == request_digest:
+            return exposure
+    return None
+
+
 def capture(book, data):
-    input_frame = frame_input(data)
+    wanted = object_fields(data, ('exposure', 'certificate', 'charges'),
+                           ('material', 'mode', 'kind', 'start', 'stop'))
+    if 'mode' in wanted:
+        if set(wanted) & {'kind', 'start', 'stop'}:
+            raise Rejection('a manual readout may not carry a receiver window')
+        return _manual_capture(book, frame_input(wanted))
+    return _auto_capture(book, auto_input(wanted))
+
+
+def _manual_capture(book, input_frame):
     key = input_frame['exposure']
     identity = seal(input_frame)
     previous = book['exposures'].get(key)
@@ -23,14 +61,45 @@ def capture(book, data):
     card = catalog.for_certificate(book, proof)
     if len(input_frame['charges']) != card['width']:
         raise Rejection('charge register width does not match the sensor')
+    record = _store(book, input_frame, proof, card, input_frame['mode'],
+                    request_digest=identity)
+    return summary(record)
+
+
+def _auto_capture(book, input_frame):
+    key = input_frame['exposure']
+    identity = seal(input_frame)
+    replay = find_request(book, identity)
+    if replay is not None:
+        if replay['exposure'] != key:
+            raise Rejection('automatic readout was already committed under another exposure', 409)
+        return summary(replay)
+    if key in book['exposures']:
+        raise Rejection('exposure was already consumed before automatic selection', 409)
+    proof = pattern.load(book, input_frame['certificate'])
+    card = catalog.for_certificate(book, proof)
+    if len(input_frame['charges']) != card['width']:
+        raise Rejection('charge register width does not match the sensor')
+    selection = require(card, proof, input_frame['kind'], input_frame['start'], input_frame['stop'])
+    record = _store(book, input_frame, proof, card, selection['mode'],
+                    request_digest=identity, selection=selection_view(selection))
+    return summary(record)
+
+
+def _store(book, input_frame, proof, card, mode, request_digest, selection=None):
+    key = input_frame['exposure']
     record = {
-        **select(input_frame, HEADER), 'input_digest': identity,
+        **select(input_frame, ('exposure', 'certificate', 'material')),
+        'mode': mode, 'input_digest': seal({**input_frame, 'mode': mode}),
+        'request_digest': request_digest,
         'certificate_digest': proof['digest'], 'camera': card['camera'], 'revision': card['revision'],
-        'width': card['width'], 'cells': integrate(input_frame['charges'], input_frame['mode']),
+        'width': card['width'], 'cells': integrate(input_frame['charges'], mode),
     }
+    if selection is not None:
+        record['selection'] = selection
     record['digest'] = seal(record)
     book['exposures'][key] = record
-    return summary(record)
+    return record
 
 
 def load(book, key):
@@ -41,8 +110,9 @@ def load(book, key):
 
 
 def summary(exposure):
+    fields = (*HEADER, 'camera', 'revision', 'width', 'digest', 'selection')
     return {
-        **select(exposure, (*HEADER, 'camera', 'revision', 'width', 'digest')),
+        **{key: exposure[key] for key in fields if key in exposure},
         **trace(exposure['cells']),
     }
 
@@ -106,8 +176,6 @@ def electrical_report(book, data):
 
 def readout_capacity(book, data):
     """Report the physical readhead geometry before a shutter is consumed."""
-    from .contracts import STEPS
-
     form = object_fields(data, ('exposure', 'certificate'))
     exposure = identifier(form['exposure'], 'exposure')
     cert = identifier(form['certificate'], 'certificate')

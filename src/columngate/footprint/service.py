@@ -6,7 +6,7 @@ from columngate.readhead import service as readhead
 from columngate.values import Rejection, object_fields, select
 
 from .contracts import window
-from .window import edge_signal, electrical_clearance, pick_cells, wide_signal
+from .window import coverage_complete, edge_signal, electrical_clearance, pick_cells, wide_signal
 
 
 def evaluate(book, data):
@@ -31,6 +31,8 @@ def evaluate(book, data):
     cells = pick_cells(exposure, start, stop)
     if not cells:
         return {**context, 'reason': 'unaligned', 'eligible': False, 'cells': []}
+    if not coverage_complete(cells, start, stop):
+        return {**context, 'reason': 'unaligned', 'eligible': False, 'cells': []}
     measure = wide_signal if request['kind'] == 'wide' else edge_signal
     checks = measure(cells, request['threshold'])
     return {
@@ -41,8 +43,9 @@ def evaluate(book, data):
 
 def prepare(book, request):
     evaluation = evaluate(book, request)
-    return select(evaluation, ('eligible', 'reason', 'readout_mode', 'certificate', 'certificate_digest',
-                               'source_digest', 'cells', 'band_clearance'))
+    fields = ('eligible', 'reason', 'readout_mode', 'certificate', 'certificate_digest',
+              'source_digest', 'cells', 'band_clearance', 'signal_check')
+    return {name: evaluation[name] for name in fields if name in evaluation}
 
 
 def breakdown(book, data):
